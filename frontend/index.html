@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Construction Doc Q&A</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #e2e0d8;
+    --text: #1a1a18;
+    --muted: #6b6960;
+    --accent: #c45a2e;
+    --accent-light: #faece7;
+    --accent-dark: #993c1d;
+    --green: #0f6e56;
+    --green-light: #e1f5ee;
+    --radius: 10px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 56px 1fr;
+  }
+
+  /* Header */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 12px;
+  }
+  .logo {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 700; font-size: 14px;
+  }
+  header h1 { font-size: 15px; font-weight: 600; }
+  header span { font-size: 13px; color: var(--muted); }
+  .status-dot {
+    margin-left: auto; width: 8px; height: 8px; border-radius: 50%;
+    background: #aaa;
+  }
+  .status-dot.online { background: var(--green); }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  aside h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .upload-zone:hover { border-color: var(--accent); background: var(--accent-light); }
+  .upload-zone.dragging { border-color: var(--accent); background: var(--accent-light); }
+  .upload-zone p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .upload-zone strong { font-size: 13px; color: var(--text); }
+
+  #file-input { display: none; }
+
+  .doc-list { display: flex; flex-direction: column; gap: 6px; }
+  .doc-item {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 13px;
+  }
+  .doc-item .doc-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-item .doc-badge { font-size: 11px; background: var(--green-light); color: var(--green); padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+  .doc-item button {
+    background: none; border: none; cursor: pointer; color: var(--muted);
+    font-size: 16px; line-height: 1; padding: 2px;
+  }
+  .doc-item button:hover { color: var(--accent); }
+
+  .empty-docs { font-size: 13px; color: var(--muted); text-align: center; padding: 8px 0; }
+
+  .sample-questions h2 { margin-top: 4px; }
+  .sample-btn {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; font-size: 12px; color: var(--muted); text-align: left;
+    cursor: pointer; width: 100%; transition: background 0.1s, color 0.1s;
+  }
+  .sample-btn:hover { background: var(--accent-light); color: var(--accent-dark); border-color: var(--accent); }
+
+  /* Chat area */
+  .chat-area {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 680px;
+  }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.bot { align-self: flex-start; align-items: flex-start; }
+
+  .bubble {
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .msg.user .bubble {
+    background: var(--accent);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.bot .bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    white-space: pre-wrap;
+  }
+
+  .sources {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px;
+  }
+  .source-chip {
+    font-size: 11px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 99px; padding: 2px 9px; color: var(--muted);
+  }
+
+  .typing {
+    display: flex; gap: 4px; align-items: center; padding: 14px 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; border-bottom-left-radius: 4px;
+  }
+  .typing span {
+    width: 6px; height: 6px; background: var(--muted); border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-5px); }
+  }
+
+  .welcome {
+    margin: auto;
+    text-align: center;
+    max-width: 380px;
+    color: var(--muted);
+  }
+  .welcome h2 { font-size: 18px; color: var(--text); margin-bottom: 8px; }
+  .welcome p { font-size: 14px; line-height: 1.6; }
+
+  /* Input */
+  .input-bar {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding: 14px 20px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  textarea {
+    flex: 1; resize: none; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px; font-size: 14px;
+    font-family: var(--font); line-height: 1.5; outline: none;
+    max-height: 120px; overflow-y: auto; background: var(--bg);
+    color: var(--text);
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+
+  .send-btn {
+    background: var(--accent); color: white; border: none;
+    border-radius: 10px; padding: 10px 18px; font-size: 14px;
+    font-weight: 500; cursor: pointer; height: 42px; white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .send-btn:hover { background: var(--accent-dark); }
+  .send-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+  /* Upload progress */
+  .upload-status {
+    font-size: 12px; color: var(--muted); text-align: center;
+    display: none;
+  }
+  .upload-status.visible { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🏗</div>
+  <h1>Construction Doc Q&amp;A</h1>
+  <span>Powered by RAG + LLM</span>
+  <div class="status-dot" id="status-dot"></div>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside>
+    <h2>Documents</h2>
+    <div class="upload-zone" id="upload-zone">
+      <div style="font-size: 24px;">📄</div>
+      <strong>Click or drag a PDF</strong>
+      <p>Specs, manuals, contracts, safety docs</p>
+      <input type="file" id="file-input" accept=".pdf" multiple />
+    </div>
+    <p class="upload-status" id="upload-status">Uploading...</p>
+
+    <div class="doc-list" id="doc-list">
+      <p class="empty-docs">No documents uploaded yet.</p>
+    </div>
+
+    <div class="sample-questions">
+      <h2>Sample questions</h2>
+      <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px;">
+        <button class="sample-btn" onclick="fillQuestion('What are the fire safety requirements on site?')">🔥 Fire safety requirements?</button>
+        <button class="sample-btn" onclick="fillQuestion('What is the concrete mix specification for foundations?')">🧱 Concrete mix for foundations?</button>
+        <button class="sample-btn" onclick="fillQuestion('What PPE is required for workers?')">🦺 Required PPE for workers?</button>
+        <button class="sample-btn" onclick="fillQuestion('Summarize the key clauses in the contract.')">📋 Key contract clauses?</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Chat -->
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <h2>Ask your documents anything</h2>
+        <p>Upload construction PDFs on the left — specs, safety manuals, contracts — then ask questions in plain English.</p>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <textarea id="question-input" rows="1" placeholder="Ask a question about your documents..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendQuestion()">Ask →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+
+// ── Health check ──────────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const res = await fetch('/health');
+    if (res.ok) document.getElementById('status-dot').classList.add('online');
+  } catch {}
+}
+
+// ── Upload ────────────────────────────────────────────────────────────────────
+const uploadZone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+const uploadStatus = document.getElementById('upload-status');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => uploadFiles(fileInput.files));
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragging'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragging'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragging');
+  uploadFiles(e.dataTransfer.files);
+});
+
+async function uploadFiles(files) {
+  for (const file of files) {
+    if (!file.name.endsWith('.pdf')) { alert('Only PDFs are supported.'); continue; }
+    uploadStatus.textContent = `Uploading ${file.name}...`;
+    uploadStatus.classList.add('visible');
+
+    const form = new FormData();
+    form.append('file', file);
+
+    try {
+      const res = await fetch(`${API}/upload`, { method: 'POST', body: form });
+      const data = await res.json();
+      if (res.ok) {
+        uploadStatus.textContent = `✓ ${data.chunks_stored} chunks stored`;
+        await loadDocList();
+      } else {
+        uploadStatus.textContent = `Error: ${data.detail}`;
+      }
+    } catch (e) {
+      uploadStatus.textContent = 'Upload failed. Is the server running?';
+    }
+
+    setTimeout(() => uploadStatus.classList.remove('visible'), 3000);
+  }
+  fileInput.value = '';
+}
+
+// ── Doc list ──────────────────────────────────────────────────────────────────
+async function loadDocList() {
+  const res = await fetch(`${API}/docs-list`);
+  const data = await res.json();
+  const list = document.getElementById('doc-list');
+
+  if (!data.documents.length) {
+    list.innerHTML = '<p class="empty-docs">No documents uploaded yet.</p>';
+    return;
+  }
+
+  list.innerHTML = data.documents.map(doc => `
+    <div class="doc-item">
+      <span style="font-size:16px">📄</span>
+      <span class="doc-name" title="${doc}">${doc}</span>
+      <span class="doc-badge">indexed</span>
+      <button onclick="deleteDoc('${doc}')" title="Remove">×</button>
+    </div>
+  `).join('');
+}
+
+async function deleteDoc(filename) {
+  if (!confirm(`Remove "${filename}" from the index?`)) return;
+  await fetch(`${API}/docs/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+  await loadDocList();
+}
+
+// ── Chat ──────────────────────────────────────────────────────────────────────
+function fillQuestion(q) {
+  const input = document.getElementById('question-input');
+  input.value = q;
+  input.focus();
+  autoResize(input);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendQuestion(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+async function sendQuestion() {
+  const input = document.getElementById('question-input');
+  const question = input.value.trim();
+  if (!question) return;
+
+  document.getElementById('welcome')?.remove();
+
+  addMessage(question, 'user');
+  input.value = '';
+  autoResize(input);
+
+  const sendBtn = document.getElementById('send-btn');
+  sendBtn.disabled = true;
+
+  const typingEl = addTyping();
+
+  try {
+    const res = await fetch(`${API}/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question }),
+    });
+    const data = await res.json();
+
+    typingEl.remove();
+
+    if (res.ok) {
+      addBotMessage(data.answer, data.sources);
+    } else {
+      addBotMessage(`Error: ${data.detail}`, []);
+    }
+  } catch (e) {
+    typingEl.remove();
+    addBotMessage('Could not reach the server. Make sure it is running on port 8000.', []);
+  }
+
+  sendBtn.disabled = false;
+}
+
+function addMessage(text, role) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="bubble">${escHtml(text)}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function addBotMessage(text, sources) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+
+  const uniqueSources = sources ? [...new Map(sources.map(s => [s.source + s.page, s])).values()] : [];
+
+  div.innerHTML = `
+    <div class="bubble">${escHtml(text)}</div>
+    ${uniqueSources.length ? `<div class="sources">${uniqueSources.map(s =>
+      `<span class="source-chip">📄 ${s.source} p.${s.page}</span>`
+    ).join('')}</div>` : ''}
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addTyping() {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+checkHealth();
+loadDocList();
+</script>
+</body>
+</html>
